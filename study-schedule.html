@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>جدولي الدراسي</title>
+<meta name="claude:search" content="جدول دراسي أسبوعي بالعربية من الأحد إلى الخميس. يعرض المواد حسب الحصص، ويمكن تعديلها. تصميم هادئ يناسب الحاسوب والهاتف.">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f1f5f4;--card:#fff;--ink:#1f3a3d;--muted:#5b7376;--line:#d9e4e2;--accent:#2f7d75;--on:#fff;
+--c0:#dcebf7;--c1:#e3f1dc;--c2:#f6e9cf;--c3:#eee3f4;--c4:#f8e0dc;--c5:#d8f0ec;--c6:#e8e8d5;box-sizing:border-box;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#132022;--card:#1a2b2e;--ink:#e3eeec;--muted:#9db4b4;--line:#2e4447;--accent:#7cc7bd;--on:#10201f;--c0:#24405a;--c1:#2c4a33;--c2:#514321;--c3:#443253;--c4:#56332f;--c5:#1e4a46;--c6:#44452b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#132022;--card:#1a2b2e;--ink:#e3eeec;--muted:#9db4b4;--line:#2e4447;--accent:#7cc7bd;--on:#10201f;--c0:#24405a;--c1:#2c4a33;--c2:#514321;--c3:#443253;--c4:#56332f;--c5:#1e4a46;--c6:#44452b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tajawal,Tahoma,sans-serif;line-height:1.6}
+main{max-width:1100px;margin:auto;padding:28px 16px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin-bottom:20px}
+h1{margin:0;font-size:2.2rem;font-weight:800}
+p{margin:0;color:var(--muted)}
+button{font:500 1rem Tajawal,Tahoma,sans-serif;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:10px;padding:8px 18px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+button:focus-visible,[contenteditable]:focus{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:none}
+table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:6px;background:var(--card);border:1px solid var(--line);border-radius:18px}
+th{font-weight:800;padding:8px}
+th small{display:block;font-weight:400;color:var(--muted)}
+td{text-align:center;padding:16px 4px;border-radius:10px;font-weight:500;overflow-wrap:anywhere}
+tr.today th{background:var(--accent);color:var(--on);border-radius:10px}
+[contenteditable="true"]{border:2px dashed var(--accent)}
+footer{margin-top:16px;color:var(--muted)}
+@media(max-width:700px){
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:12px}
+.tabs button{padding:8px 0;font-size:.9rem}
+table,tbody,tr{display:block}
+table{border-spacing:0;padding:10px}
+thead,tbody th,tbody tr{display:none}
+tbody tr.on{display:block}
+tbody td{display:flex;justify-content:space-between;padding:14px;margin-bottom:8px}
+td::before{content:attr(data-p);font-weight:400;opacity:.75}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>جدولي الدراسي</h1><p>نظّم أسبوعك من الأحد إلى الخميس</p></div>
+<button id="edit" aria-pressed="false">تعديل الجدول</button>
+</header>
+<nav class="tabs" id="tabs" aria-label="أيام الأسبوع"></nav>
+<table><thead><tr id="head"><th>اليوم</th></tr></thead><tbody id="body"></tbody></table>
+<footer id="note">اضغط «تعديل الجدول» لكتابة موادك.</footer>
+</main>
+<script>
+const days=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس"];
+const periods=[["الأولى","7:30"],["الثانية","8:15"],["الثالثة","9:00"],["الرابعة","10:05"],["الخامسة","10:50"],["السادسة","11:35"]];
+const subjects=["الرياضيات","العربية","العلوم","الإنجليزية","الإسلامية","الحاسوب","الاجتماعيات"];
+let data=days.map((_,d)=>periods.map((_,p)=>subjects[(d*3+p)%7]));
+try{const s=JSON.parse(localStorage.getItem("schedule"));if(s&&s.length===5)data=s}catch(e){}
+const $=id=>document.getElementById(id);
+const color=t=>{const i=subjects.indexOf(t.trim());return `var(--c${i<0?[...t].reduce((a,c)=>a+c.charCodeAt(0),0)%7:i})`};
+periods.forEach(([n,t])=>$("head").insertAdjacentHTML("beforeend",`<th>${n}<small>${t}</small></th>`));
+let editing=false;
+data.forEach((row,d)=>{
+ const tr=$("body").insertRow();
+ const th=document.createElement("th");th.textContent=days[d];tr.append(th);
+ row.forEach((s,p)=>{
+  const td=tr.insertCell();td.textContent=s;td.style.background=color(s);
+  td.dataset.p=`${periods[p][0]} · ${periods[p][1]}`;
+  td.oninput=()=>{data[d][p]=td.textContent;td.style.background=color(td.textContent);
+   try{localStorage.setItem("schedule",JSON.stringify(data))}catch(e){$("note").textContent="تعذّر حفظ التعديلات في هذا المتصفح."}};
+ });
+ const b=document.createElement("button");b.textContent=days[d];b.onclick=()=>show(d);$("tabs").append(b);
+});
+function show(d){
+ [...$("body").rows].forEach((r,i)=>r.classList.toggle("on",i===d));
+ [...$("tabs").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===d));
+}
+const now=new Date().getDay();
+if(now<5)$("body").rows[now].classList.add("today");
+show(now<5?now:0);
+$("edit").onclick=()=>{
+ editing=!editing;
+ document.querySelectorAll("td").forEach(td=>td.contentEditable=editing);
+ $("edit").textContent=editing?"إنهاء التعديل":"تعديل الجدول";
+ $("edit").setAttribute("aria-pressed",editing);
+ $("note").textContent=editing?"اضغط على أي حصة واكتب اسم المادة. يُحفظ التعديل في هذا المتصفح.":"اضغط «تعديل الجدول» لكتابة موادك.";
+};
+</script>
+</body>
+</html>
